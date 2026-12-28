@@ -202,6 +202,36 @@ curl -b cookies.txt -X POST http://localhost/api/certificates/csr \
   }'
 ```
 
+### Use an issued certificate with Nginx
+
+MiniPKI's **Download TLS PEM** action creates a ready-to-mount file containing
+the end-entity certificate, the CA chain, and the private key.
+
+The default Compose stack intentionally remains HTTP-only so MiniPKI can be
+started before its first certificate exists. To enable HTTPS:
+
+1. Start the default stack and issue a certificate with the hostname used to
+   access MiniPKI as the Common Name. The UI warns when the CN is missing from
+   SAN, and MiniPKI adds it automatically.
+2. Download the TLS PEM file from the certificate menu and save it as:
+
+```text
+tls/
+└── server.pem.tls
+```
+
+3. Start the HTTPS override:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
+```
+
+This uses `docker/nginx.tls.conf`, publishes HTTPS on
+`https://localhost:22443`, and keeps HTTP on port `22280` as a redirect.
+The same `.pem.tls` file is used for both `ssl_certificate` and
+`ssl_certificate_key`. Keep the `tls/` directory private; it is excluded from
+Git because the file contains the private key.
+
 ### Example: Reset CA
 
 ```bash

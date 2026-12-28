@@ -1,0 +1,8 @@
+services:
+  nginx:
+    ports:
+      - "22280:80"
+      - "22443:443"
+    volumes:
+      - ./docker/nginx.tls.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./tls/server.pem.tls:/etc/nginx/tls/server.pem.tls:ro
