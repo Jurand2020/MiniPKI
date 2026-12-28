@@ -3,6 +3,8 @@ using MiniPKI.Core.Domain;
 using MiniPKI.Infrastructure.Crypto;
 using MiniPKI.Infrastructure.Services;
 using MiniPKI.Infrastructure.Storage;
+using Org.BouncyCastle.Asn1;
+using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.X509;
 
 namespace MiniPKI.Tests.Integration;
@@ -60,6 +62,40 @@ public class CertificateServiceTests : IDisposable
         Assert.Equal(KeyAlgorithm.RSA, record.KeyAlgorithm);
         Assert.Equal(2048, record.KeySize);
         Assert.Equal(CertificateStatus.Valid, record.Status);
+    }
+
+    [Fact]
+    public async Task IssueAsync_AddsCommonNameToSanEntries_WhenMissing()
+    {
+        var record = await _certService.IssueAsync(
+            "missing-san.example.com",
+            new List<string> { "www.example.com" },
+            KeyAlgorithm.RSA, 2048, 365);
+
+        Assert.Contains("missing-san.example.com", record.SanEntries);
+
+        var certPem = await _store.GetCertificatePemAsync(record.SerialNumber);
+        var cert = PemHelper.ReadCertificatePem(certPem);
+        var sanExtension = cert.GetExtensionValue(X509Extensions.SubjectAlternativeName);
+        Assert.NotNull(sanExtension);
+
+        var san = GeneralNames.GetInstance(
+            Asn1Object.FromByteArray(sanExtension.GetOctets()));
+        Assert.Contains(san.GetNames(), name =>
+            name.TagNo == GeneralName.DnsName &&
+            name.Name.ToString() == "missing-san.example.com");
+    }
+
+    [Fact]
+    public async Task IssueAsync_DoesNotDuplicateCommonNameInSanEntries()
+    {
+        var record = await _certService.IssueAsync(
+            "included-san.example.com",
+            new List<string> { "included-san.example.com", "www.example.com" },
+            KeyAlgorithm.RSA, 2048, 365);
+
+        Assert.Equal(1, record.SanEntries.Count(san =>
+            san.Equals("included-san.example.com", StringComparison.OrdinalIgnoreCase)));
     }
 
     [Fact]

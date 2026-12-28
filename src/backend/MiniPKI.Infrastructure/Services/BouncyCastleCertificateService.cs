@@ -78,6 +78,10 @@ public class BouncyCastleCertificateService : ICertificateService
 
         // Generate serial number
         var serial = KeyGenerator.GenerateSerialNumber();
+        var effectiveSanEntries = sanEntries
+            .Any(san => string.Equals(san, commonName, StringComparison.OrdinalIgnoreCase))
+            ? new List<string>(sanEntries)
+            : new List<string>(sanEntries) { commonName };
 
         // Get CA objects
         var issuerCert = _caService.GetIntermediateCertificate();
@@ -91,7 +95,7 @@ public class BouncyCastleCertificateService : ICertificateService
             keyPair, serial, commonName,
             runtimeConfig.Organization, runtimeConfig.OrganizationalUnit,
             runtimeConfig.Country, runtimeConfig.State, runtimeConfig.Locality,
-            sanEntries, validityDays, crlUrl, issuerCert, issuerKey);
+            effectiveSanEntries, validityDays, crlUrl, issuerCert, issuerKey);
 
         // Convert to PEM
         var certPem = PemHelper.WriteCertificatePem(cert);
@@ -102,7 +106,7 @@ public class BouncyCastleCertificateService : ICertificateService
         {
             SerialNumber = serial,
             CommonName = commonName,
-            SanEntries = sanEntries,
+            SanEntries = effectiveSanEntries,
             KeyAlgorithm = algorithm,
             KeySize = algorithm == KeyAlgorithm.RSA ? keySize : 256,
             CreatedAt = DateTime.UtcNow,

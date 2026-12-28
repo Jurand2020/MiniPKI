@@ -196,9 +196,10 @@ function IssueDialog({ open, onClose, onIssued, setLoading }: {
     setError('')
     setLoading(true)
     try {
+      const sanEntries = sans.split(',').map(s => s.trim()).filter(Boolean)
       await api.post('/certificates', {
         commonName,
-        sanEntries: sans.split(',').map(s => s.trim()).filter(Boolean),
+        sanEntries,
         keyAlgorithm: algorithm,
         keySize: algorithm === 'RSA' ? keySize : 256,
         validityDays,
@@ -234,6 +235,13 @@ function IssueDialog({ open, onClose, onIssued, setLoading }: {
           <TextField fullWidth label="SAN Entries (comma-separated)" value={sans}
             onChange={e => setSans(e.target.value)} margin="normal"
             helperText="e.g. example.com, www.example.com" />
+          {commonName.trim() &&
+            !sans.split(',').map(s => s.trim()).filter(Boolean)
+              .some(san => san.toLowerCase() === commonName.trim().toLowerCase()) && (
+            <Alert severity="warning" sx={{ mb: 1 }}>
+              Common Name is not included in SAN. It will be added automatically before issuing.
+            </Alert>
+          )}
           <TextField fullWidth select label="Key Algorithm" value={algorithm}
             onChange={e => setAlgorithm(e.target.value)} margin="normal">
             <MenuItem value="RSA">RSA</MenuItem>
