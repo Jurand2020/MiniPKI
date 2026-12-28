@@ -106,6 +106,19 @@ public class CertificatesController : ControllerBase
         return Content(bundle, "application/x-pem-file");
     }
 
+    [HttpGet("{serial}/tls")]
+    public async Task<ActionResult> TlsPem(string serial)
+    {
+        var (certPem, keyPem, chainPem) = await _certService.DownloadAsync(serial);
+        if (string.IsNullOrEmpty(keyPem))
+        {
+            return NotFound(new { error = "Private key not available (CSR-issued certificate)" });
+        }
+
+        var tlsPem = certPem + chainPem + keyPem;
+        return Content(tlsPem, "application/x-pem-file");
+    }
+
     [HttpGet("{serial}/chain")]
     public async Task<ActionResult> Chain(string serial)
     {

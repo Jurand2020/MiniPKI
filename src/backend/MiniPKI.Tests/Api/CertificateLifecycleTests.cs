@@ -79,6 +79,15 @@ public class CertificateLifecycleTests : IDisposable
         var keyPem = await keyResponse.Content.ReadAsStringAsync();
         Assert.Contains("-----BEGIN PRIVATE KEY-----", keyPem);
 
+        // Download ready-to-use TLS PEM
+        var tlsResponse = await _client.GetAsync($"/api/certificates/{issued.SerialNumber}/tls");
+        Assert.Equal(HttpStatusCode.OK, tlsResponse.StatusCode);
+        var tlsPem = await tlsResponse.Content.ReadAsStringAsync();
+        Assert.Contains("-----BEGIN CERTIFICATE-----", tlsPem);
+        Assert.Contains("-----BEGIN PRIVATE KEY-----", tlsPem);
+        Assert.True(tlsPem.IndexOf("-----BEGIN CERTIFICATE-----", StringComparison.Ordinal)
+            < tlsPem.IndexOf("-----BEGIN PRIVATE KEY-----", StringComparison.Ordinal));
+
         // Revoke certificate
         var revokeResponse = await _client.PostAsJsonAsync(
             $"/api/certificates/{issued.SerialNumber}/revoke",

@@ -97,6 +97,19 @@ public class CertificateGeneratorTests
     }
 
     [Fact]
+    public void GenerateEndEntityCertificate_HasServerAuthExtendedKeyUsage()
+    {
+        var (eeCert, _, _) = GenerateEndEntity();
+
+        var ekuExt = eeCert.GetExtensionValue(X509Extensions.ExtendedKeyUsage);
+        Assert.NotNull(ekuExt);
+
+        var eku = ExtendedKeyUsage.GetInstance(Asn1Object.FromByteArray(ekuExt.GetOctets()));
+        Assert.True(eku.HasKeyPurposeId(KeyPurposeID.id_kp_serverAuth));
+        Assert.Equal("1.3.6.1.5.5.7.3.1", KeyPurposeID.id_kp_serverAuth.Id);
+    }
+
+    [Fact]
     public void GenerateEndEntityCertificate_HasCrlDistributionPoint()
     {
         var (eeCert, _, _) = GenerateEndEntity();

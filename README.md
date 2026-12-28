@@ -111,6 +111,7 @@ Open `http://localhost` in your browser. Log in with the admin password.
 | Issue from CSR | Certificates → Issue from CSR |
 | Download PEM | Certificate row → ⋮ → Download PEM |
 | Download Bundle (chain) | Certificate row → ⋮ → Download Bundle |
+| Download TLS PEM | Certificate row → ⋮ → Download TLS PEM |
 | Download Key | Certificate row → ⋮ → Download Key |
 | Download P12 | Certificate row → ⋮ → Download P12 |
 | Revoke certificate | Certificate row → Revoke |
@@ -143,6 +144,7 @@ The Configuration page includes a **Reset CA** button that:
 | POST   | `/api/certificates/{serial}/revoke` | Revoke certificate     | Yes  |
 | GET    | `/api/certificates/{serial}/download` | Download cert PEM   | Yes  |
 | GET    | `/api/certificates/{serial}/bundle`   | Download PEM bundle | Yes  |
+| GET    | `/api/certificates/{serial}/tls`      | Download TLS PEM (certificate + chain + private key) | Yes  |
 | GET    | `/api/certificates/{serial}/chain`    | Download CA chain   | Yes  |
 | GET    | `/api/certificates/{serial}/key`      | Download private key| Yes  |
 | GET    | `/api/certificates/{serial}/p12`      | Download P12 file   | Yes  |

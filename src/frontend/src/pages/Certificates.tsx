@@ -135,6 +135,13 @@ export default function Certificates() {
         <MenuItem onClick={() => {
           const c = menuAnchor!.cert
           setMenuAnchor(null)
+          downloadFile(c.serialNumber, 'tls', `${c.commonName}.pem.tls`)
+        }}>
+          <DownloadIcon sx={{ mr: 1 }} fontSize="small" /> Download TLS PEM
+        </MenuItem>
+        <MenuItem onClick={() => {
+          const c = menuAnchor!.cert
+          setMenuAnchor(null)
           downloadFile(c.serialNumber, 'key', `${c.commonName}.key`)
         }}>
           <DownloadIcon sx={{ mr: 1 }} fontSize="small" /> Download Key
