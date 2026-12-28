@@ -99,6 +99,32 @@ public class CertificateGeneratorTests
     }
 
     [Fact]
+    public void GenerateEndEntityCertificate_EncodesIpSanAsIpAddress()
+    {
+        var rootKeyPair = KeyGenerator.GenerateRsaKeyPair(2048);
+        var intKeyPair = KeyGenerator.GenerateRsaKeyPair(2048);
+        var eeKeyPair = KeyGenerator.GenerateRsaKeyPair(2048);
+        var rootCert = CertificateGenerator.GenerateRootCaCertificate(
+            rootKeyPair, "Root", Org, Ou, Country, State, Locality);
+        var intCert = CertificateGenerator.GenerateIntermediateCaCertificate(
+            intKeyPair, rootCert, rootKeyPair.Private, "Intermediate", Org, Ou, Country, State, Locality);
+        var eeCert = CertificateGenerator.GenerateEndEntityCertificate(
+            eeKeyPair, KeyGenerator.GenerateSerialNumber(), Cn, Org, Ou, Country, State, Locality,
+            new List<string> { Cn, "192.168.16.160" }, 365, CrlUrl, intCert, intKeyPair.Private);
+
+        var sanExt = eeCert.GetExtensionValue(X509Extensions.SubjectAlternativeName);
+        Assert.NotNull(sanExt);
+        var names = GeneralNames.GetInstance(Asn1Object.FromByteArray(sanExt.GetOctets())).GetNames();
+
+        Assert.Contains(names, name =>
+            name.TagNo == GeneralName.DnsName && name.Name.ToString() == Cn);
+        Assert.Contains(names, name =>
+            name.TagNo == GeneralName.IPAddress &&
+            Asn1OctetString.GetInstance(name.Name)
+                .GetOctets().SequenceEqual(new byte[] { 192, 168, 16, 160 }));
+    }
+
+    [Fact]
     public void GenerateEndEntityCertificate_HasServerAuthExtendedKeyUsage()
     {
         var (eeCert, _, _) = GenerateEndEntity();

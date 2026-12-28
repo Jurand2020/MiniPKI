@@ -126,7 +126,7 @@ public static class CertificateGenerator
         if (sanEntries.Count > 0)
         {
             var generalNames = sanEntries
-                .Select(name => new GeneralName(GeneralName.DnsName, name))
+                .Select(CreateSubjectAlternativeName)
                 .ToArray();
             gen.AddExtension(X509Extensions.SubjectAlternativeName, false, new GeneralNames(generalNames));
         }
@@ -229,7 +229,7 @@ public static class CertificateGenerator
         if (sanEntries.Count > 0)
         {
             var generalNames = sanEntries
-                .Select(name => new GeneralName(GeneralName.DnsName, name))
+                .Select(CreateSubjectAlternativeName)
                 .ToArray();
             gen.AddExtension(X509Extensions.SubjectAlternativeName, false, new GeneralNames(generalNames));
         }
@@ -251,6 +251,13 @@ public static class CertificateGenerator
 
         var sigAlg = KeyGenerator.GetSignatureAlgorithm(issuerPrivateKey);
         return gen.Generate(new Asn1SignatureFactory(sigAlg, issuerPrivateKey));
+    }
+
+    private static GeneralName CreateSubjectAlternativeName(string name)
+    {
+        return System.Net.IPAddress.TryParse(name, out _)
+            ? new GeneralName(GeneralName.IPAddress, name)
+            : new GeneralName(GeneralName.DnsName, name);
     }
 
     private static AsymmetricKeyParameter NormalizePublicKeyParameters(AsymmetricKeyParameter publicKey)

@@ -8,6 +8,7 @@ using MiniPKI.Core.Domain;
 using MiniPKI.Core.Services;
 using MiniPKI.Infrastructure.Crypto;
 using MiniPKI.Infrastructure.Storage;
+using System.Net;
 
 namespace MiniPKI.Infrastructure.Services;
 
@@ -191,8 +192,20 @@ public class BouncyCastleCertificateService : ICertificateService
                         if (!string.IsNullOrEmpty(nameStr))
                             sanEntries.Add(nameStr);
                     }
+                    else if (name.TagNo == GeneralName.IPAddress)
+                    {
+                        var address = new IPAddress(
+                            Asn1OctetString.GetInstance(name.Name).GetOctets());
+                        sanEntries.Add(address.ToString());
+                    }
                 }
             }
+        }
+
+        if (!string.IsNullOrWhiteSpace(commonName) &&
+            !sanEntries.Any(san => string.Equals(san, commonName, StringComparison.OrdinalIgnoreCase)))
+        {
+            sanEntries.Add(commonName);
         }
 
         var serial = KeyGenerator.GenerateSerialNumber();
