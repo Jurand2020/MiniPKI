@@ -11,6 +11,7 @@ import { ReactNode, useState } from 'react'
 import api from '../api/client'
 
 const drawerWidth = 240
+const backendCommit = '8d2e8fc'
 
 const menuItems = [
   { text: 'Dashboard', icon: <DashboardIcon />, path: '/' },
@@ -83,6 +84,9 @@ export default function Layout({ children, onLogout }: { children: ReactNode; on
             </ListItemButton>
           ))}
         </List>
+        <Typography variant="caption" color="text.secondary" sx={{ px: 2, py: 1 }}>
+          Backend commit: {backendCommit}
+        </Typography>
       </Drawer>
       <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
         <Toolbar />
