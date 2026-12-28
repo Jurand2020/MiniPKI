@@ -3,6 +3,7 @@ using MiniPKI.Infrastructure.Crypto;
 using Org.BouncyCastle.Asn1;
 using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.Asn1.X9;
+using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.X509;
 
 namespace MiniPKI.Tests.Unit;
@@ -123,6 +124,37 @@ public class CertificateGeneratorTests
             intKeyPair, rootCert, rootKeyPair.Private, "Intermediate", Org, Ou, Country, State, Locality);
         var eeCert = CertificateGenerator.GenerateEndEntityCertificate(
             eeKeyPair, KeyGenerator.GenerateSerialNumber(), Cn, Org, Ou, Country, State, Locality,
+            new List<string> { Cn }, 365, CrlUrl, intCert, intKeyPair.Private);
+
+        var parameters = X962Parameters.GetInstance(
+            eeCert.CertificateStructure.SubjectPublicKeyInfo.Algorithm.Parameters);
+
+        Assert.True(parameters.IsNamedCurve);
+        Assert.Equal(X9ObjectIdentifiers.Prime256v1.Id, parameters.NamedCurve.Id);
+    }
+
+    [Fact]
+    public void GenerateEndEntityCertificateFromCsr_NormalizesExplicitEcdsaCurveParameters()
+    {
+        var rootKeyPair = KeyGenerator.GenerateRsaKeyPair(2048);
+        var intKeyPair = KeyGenerator.GenerateRsaKeyPair(2048);
+        var eeKeyPair = KeyGenerator.GenerateEcdsaKeyPair();
+        var namedPublicKey = Assert.IsType<ECPublicKeyParameters>(eeKeyPair.Public);
+        var explicitParameters = new ECDomainParameters(
+            namedPublicKey.Parameters.Curve,
+            namedPublicKey.Parameters.G,
+            namedPublicKey.Parameters.N,
+            namedPublicKey.Parameters.H,
+            namedPublicKey.Parameters.GetSeed());
+        var explicitPublicKey = new ECPublicKeyParameters(
+            namedPublicKey.AlgorithmName, namedPublicKey.Q, explicitParameters);
+
+        var rootCert = CertificateGenerator.GenerateRootCaCertificate(
+            rootKeyPair, "Root", Org, Ou, Country, State, Locality);
+        var intCert = CertificateGenerator.GenerateIntermediateCaCertificate(
+            intKeyPair, rootCert, rootKeyPair.Private, "Intermediate", Org, Ou, Country, State, Locality);
+        var eeCert = CertificateGenerator.GenerateEndEntityCertificateFromCsr(
+            explicitPublicKey, KeyGenerator.GenerateSerialNumber(), new X509Name($"CN={Cn}"),
             new List<string> { Cn }, 365, CrlUrl, intCert, intKeyPair.Private);
 
         var parameters = X962Parameters.GetInstance(

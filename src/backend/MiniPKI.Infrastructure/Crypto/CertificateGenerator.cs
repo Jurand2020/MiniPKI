@@ -1,7 +1,9 @@
 using Org.BouncyCastle.Asn1;
 using Org.BouncyCastle.Asn1.X509;
+using Org.BouncyCastle.Asn1.X9;
 using Org.BouncyCastle.Crypto;
 using Org.BouncyCastle.Crypto.Operators;
+using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.Math;
 using Org.BouncyCastle.X509;
 using Org.BouncyCastle.X509.Extension;
@@ -216,7 +218,7 @@ public static class CertificateGenerator
         gen.SetIssuerDN(issuerCert.SubjectDN);
         gen.SetNotBefore(DateTime.UtcNow.AddMinutes(-5));
         gen.SetNotAfter(DateTime.UtcNow.AddDays(validityDays));
-        gen.SetPublicKey(publicKey);
+        gen.SetPublicKey(NormalizePublicKeyParameters(publicKey));
 
         gen.AddExtension(X509Extensions.BasicConstraints, true, new BasicConstraints(false));
         gen.AddExtension(X509Extensions.KeyUsage, true,
@@ -249,6 +251,27 @@ public static class CertificateGenerator
 
         var sigAlg = KeyGenerator.GetSignatureAlgorithm(issuerPrivateKey);
         return gen.Generate(new Asn1SignatureFactory(sigAlg, issuerPrivateKey));
+    }
+
+    private static AsymmetricKeyParameter NormalizePublicKeyParameters(AsymmetricKeyParameter publicKey)
+    {
+        if (publicKey is not ECPublicKeyParameters ecPublicKey ||
+            ecPublicKey.Parameters is ECNamedDomainParameters)
+        {
+            return publicKey;
+        }
+
+        var p256 = ECNamedDomainParameters.LookupOid(X9ObjectIdentifiers.Prime256v1);
+        var parameters = ecPublicKey.Parameters;
+        if (!parameters.Curve.Equals(p256.Curve) ||
+            !parameters.G.Equals(p256.G) ||
+            !parameters.N.Equals(p256.N) ||
+            !parameters.H.Equals(p256.H))
+        {
+            return publicKey;
+        }
+
+        return new ECPublicKeyParameters(ecPublicKey.AlgorithmName, ecPublicKey.Q, p256);
     }
 
     /// <summary>
