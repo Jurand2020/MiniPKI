@@ -7,11 +7,10 @@ import LogoutIcon from '@mui/icons-material/Logout'
 import AccountCircle from '@mui/icons-material/AccountCircle'
 import DownloadIcon from '@mui/icons-material/Download'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { ReactNode, useState } from 'react'
+import { ReactNode, useEffect, useState } from 'react'
 import api from '../api/client'
 
 const drawerWidth = 240
-const backendCommit = '8d2e8fc'
 
 const menuItems = [
   { text: 'Dashboard', icon: <DashboardIcon />, path: '/' },
@@ -25,6 +24,13 @@ export default function Layout({ children, onLogout }: { children: ReactNode; on
   const location = useLocation()
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
   const [changePasswordOpen, setChangePasswordOpen] = useState(false)
+  const [backendCommit, setBackendCommit] = useState('unknown')
+
+  useEffect(() => {
+    api.get('/version')
+      .then(res => setBackendCommit(res.data.backendCommit || 'unknown'))
+      .catch(() => setBackendCommit('unknown'))
+  }, [])
 
   const downloadCaChain = async () => {
     try {

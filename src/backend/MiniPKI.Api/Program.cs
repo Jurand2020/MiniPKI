@@ -6,6 +6,7 @@ using MiniPKI.Infrastructure.Services;
 using MiniPKI.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddJsonFile("backend-version.json", optional: true, reloadOnChange: false);
 
 // Configure data path (read from config so tests can override)
 var dataPath = builder.Configuration.GetValue<string>("Storage:DataPath") ?? "/data";

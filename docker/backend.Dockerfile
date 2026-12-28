@@ -1,10 +1,12 @@
 # Stage 1: Build
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 
 # Copy build configuration files
 COPY global.json .
 COPY Directory.Build.props .
+COPY .git .git
 
 # Copy project files first for layer caching
 COPY ["src/backend/MiniPKI.Api/MiniPKI.Api.csproj", "src/backend/MiniPKI.Api/"]
@@ -16,7 +18,9 @@ RUN dotnet restore "src/backend/MiniPKI.Api/MiniPKI.Api.csproj"
 COPY src/backend/ ./src/backend/
 
 WORKDIR "/src/src/backend/MiniPKI.Api"
-RUN dotnet publish -c Release -o /app/publish --no-restore
+RUN dotnet publish -c Release -o /app/publish --no-restore \
+    && commit="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)" \
+    && printf '{"BackendCommit":"%s"}\n' "$commit" > /app/publish/backend-version.json
 
 # Stage 2: Runtime
 FROM mcr.microsoft.com/dotnet/aspnet:10.0

@@ -1,5 +1,4 @@
-# Git
-.git
+# Git metadata is copied into the backend build stage to determine the commit.
 .gitignore
 
 # Runtime data
