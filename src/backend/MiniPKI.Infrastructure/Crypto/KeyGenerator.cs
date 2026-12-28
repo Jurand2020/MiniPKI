@@ -30,7 +30,7 @@ public static class KeyGenerator
     {
         var generator = new ECKeyPairGenerator();
         var curve = CustomNamedCurves.GetByName("P-256");
-        var domainParams = new ECDomainParameters(curve);
+        var domainParams = new ECNamedDomainParameters(X9ObjectIdentifiers.Prime256v1, curve);
         generator.Init(new ECKeyGenerationParameters(domainParams, new SecureRandom()));
         return generator.GenerateKeyPair();
     }

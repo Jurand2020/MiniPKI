@@ -2,6 +2,7 @@ using MiniPKI.Core.Domain;
 using MiniPKI.Infrastructure.Crypto;
 using Org.BouncyCastle.Asn1;
 using Org.BouncyCastle.Asn1.X509;
+using Org.BouncyCastle.Asn1.X9;
 using Org.BouncyCastle.X509;
 
 namespace MiniPKI.Tests.Unit;
@@ -107,6 +108,28 @@ public class CertificateGeneratorTests
         var eku = ExtendedKeyUsage.GetInstance(Asn1Object.FromByteArray(ekuExt.GetOctets()));
         Assert.True(eku.HasKeyPurposeId(KeyPurposeID.id_kp_serverAuth));
         Assert.Equal("1.3.6.1.5.5.7.3.1", KeyPurposeID.id_kp_serverAuth.Id);
+    }
+
+    [Fact]
+    public void GenerateEndEntityCertificate_UsesNamedEcdsaCurveParameters()
+    {
+        var rootKeyPair = KeyGenerator.GenerateRsaKeyPair(2048);
+        var intKeyPair = KeyGenerator.GenerateRsaKeyPair(2048);
+        var eeKeyPair = KeyGenerator.GenerateEcdsaKeyPair();
+
+        var rootCert = CertificateGenerator.GenerateRootCaCertificate(
+            rootKeyPair, "Root", Org, Ou, Country, State, Locality);
+        var intCert = CertificateGenerator.GenerateIntermediateCaCertificate(
+            intKeyPair, rootCert, rootKeyPair.Private, "Intermediate", Org, Ou, Country, State, Locality);
+        var eeCert = CertificateGenerator.GenerateEndEntityCertificate(
+            eeKeyPair, KeyGenerator.GenerateSerialNumber(), Cn, Org, Ou, Country, State, Locality,
+            new List<string> { Cn }, 365, CrlUrl, intCert, intKeyPair.Private);
+
+        var parameters = X962Parameters.GetInstance(
+            eeCert.CertificateStructure.SubjectPublicKeyInfo.Algorithm.Parameters);
+
+        Assert.True(parameters.IsNamedCurve);
+        Assert.Equal(X9ObjectIdentifiers.Prime256v1.Id, parameters.NamedCurve.Id);
     }
 
     [Fact]
